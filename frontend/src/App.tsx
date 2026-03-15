@@ -72,15 +72,20 @@ export default function App() {
       className="min-h-screen bg-gradient-to-br from-gray-950 via-purple-950/30 to-gray-950"
     >
       {/* Header */}
-      <header className="border-b border-white/5 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
+      <header className="border-b border-white/5 bg-black/40 backdrop-blur-xl sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-700 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-purple-900/50">
-              AI
+            {/* Logo icon */}
+            <div className="relative w-8 h-8 flex-shrink-0">
+              <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 opacity-90 shadow-lg shadow-purple-900/60" />
+              <div className="absolute inset-0 rounded-xl flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <path d="M9 2L11.5 7H16.5L12.5 10.5L14 15.5L9 12.5L4 15.5L5.5 10.5L1.5 7H6.5L9 2Z" fill="white" fillOpacity="0.95"/>
+                </svg>
+              </div>
             </div>
-            <div>
-              <span className="text-sm font-semibold text-white">广告自动生成系统</span>
-            </div>
+            {/* Title */}
+            <span className="text-[14px] font-semibold tracking-wide text-white">广告自动生成系统</span>
           </div>
         </div>
       </header>
