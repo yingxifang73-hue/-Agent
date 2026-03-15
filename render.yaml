@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: adgen-studio
+    env: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DEEPSEEK_API_KEY
+        sync: false

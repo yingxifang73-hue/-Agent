@@ -1,0 +1,151 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import LandingPage from './pages/LandingPage';
+import AnalyzePage from './pages/AnalyzePage';
+import ScriptPage from './pages/ScriptPage';
+import EditorPage from './pages/EditorPage';
+import LibraryPage from './pages/LibraryPage';
+
+const tabs = [
+  { id: 'analyze', label: '爆款分析', icon: '🔥', step: 1, desc: '分析赛道趋势' },
+  { id: 'script', label: '脚本工坊', icon: '✍️', step: 2, desc: 'AI生成广告脚本' },
+  { id: 'editor', label: '自动剪辑', icon: '🎬', step: 3, desc: '一键合成视频' },
+  { id: 'library', label: '成片库', icon: '📦', step: 4, desc: '管理成片' },
+];
+
+interface SharedState {
+  keyword: string;
+  audience: string;
+  category: string;
+  trendData: any;
+  scriptsData: any;
+  jobId: string;
+  // editor 持久化字段
+  editorFiles: File[];
+  editorSelectedScript: number;
+  editorVideoUrl: string;
+  editorUploadDone: boolean;
+}
+
+export default function App() {
+  const [showLanding, setShowLanding] = useState(true);
+  const [activeTab, setActiveTab] = useState('analyze');
+  const [shared, setShared] = useState<SharedState>({
+    keyword: '',
+    audience: '',
+    category: '',
+    trendData: null,
+    scriptsData: null,
+    jobId: '',
+    editorFiles: [],
+    editorSelectedScript: 0,
+    editorVideoUrl: '',
+    editorUploadDone: false,
+  });
+
+  const updateShared = (data: Partial<SharedState>) =>
+    setShared(prev => ({ ...prev, ...data }));
+
+  const activeIndex = tabs.findIndex(t => t.id === activeTab);
+
+  if (showLanding) {
+    return (
+      <AnimatePresence>
+        <motion.div
+          key="landing"
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0, scale: 0.98 }}
+          transition={{ duration: 0.4 }}
+        >
+          <LandingPage onEnter={() => setShowLanding(false)} />
+        </motion.div>
+      </AnimatePresence>
+    );
+  }
+
+  return (
+    <motion.div
+      key="app"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="min-h-screen bg-gradient-to-br from-gray-950 via-purple-950/30 to-gray-950"
+    >
+      {/* Header */}
+      <header className="border-b border-white/5 bg-black/50 backdrop-blur-xl sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-700 rounded-lg flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-purple-900/50">
+              AI
+            </div>
+            <div>
+              <span className="text-sm font-semibold text-white">广告自动生成系统</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-6xl mx-auto px-6 pt-8">
+        {/* Step Progress Bar */}
+        <div className="mb-8">
+          <div className="flex items-center gap-0">
+            {tabs.map((tab, i) => (
+              <React.Fragment key={tab.id}>
+                <button
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative group ${
+                    activeTab === tab.id
+                      ? 'bg-purple-600/90 text-white shadow-lg shadow-purple-900/40'
+                      : i < activeIndex
+                      ? 'text-purple-300 hover:text-white hover:bg-white/5'
+                      : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                  }`}
+                >
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
+                    activeTab === tab.id
+                      ? 'bg-white/20 text-white'
+                      : i < activeIndex
+                      ? 'bg-purple-500/30 text-purple-300'
+                      : 'bg-white/5 text-gray-500'
+                  }`}>
+                    {i < activeIndex ? '✓' : tab.step}
+                  </span>
+                  <span className="hidden sm:block">{tab.label}</span>
+                  <span className="sm:hidden">{tab.icon}</span>
+                </button>
+                {i < tabs.length - 1 && (
+                  <div className={`h-px flex-1 mx-1 ${i < activeIndex ? 'bg-purple-600/60' : 'bg-white/5'}`} />
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 mt-2 ml-1">
+            第 {activeIndex + 1} 步 / 共 4 步 — {tabs[activeIndex]?.desc}
+          </p>
+        </div>
+
+        {/* Page Content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+          >
+            {activeTab === 'analyze' && (
+              <AnalyzePage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('script')} />
+            )}
+            {activeTab === 'script' && (
+              <ScriptPage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('editor')} />
+            )}
+            {activeTab === 'editor' && (
+              <EditorPage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('library')} />
+            )}
+            {activeTab === 'library' && <LibraryPage />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  );
+}
