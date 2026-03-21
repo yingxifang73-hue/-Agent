@@ -162,9 +162,9 @@ const analyzeTourSteps: TourStep[] = [
     target: '[data-tour="analyze-fields"]',
     title: '填写你的产品信息',
     description:
-      '· <b>关键词</b>：产品名称或核心卖点<br>' +
-      '· <b>受众</b>：谁会买它，用一句话描述<br>' +
-      '· <b>品类</b>：选对赛道，分析结果更准',
+      '<b>关键词</b>：产品名称或核心卖点<br>' +
+      '<b>受众</b>：谁会买它，用一句话描述<br>' +
+      '<b>品类</b>：选对赛道，分析结果更准',
     side: 'top',
   },
   {

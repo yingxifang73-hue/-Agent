@@ -160,24 +160,21 @@ export default function LandingPage({ onEnter }: Props) {
       </section>
 
       {/* ════════════════ WORKFLOW ════════════════ */}
-      <section className="relative z-10 max-w-5xl mx-auto w-full px-6 pb-20">
+      <section className="relative z-10 max-w-5xl mx-auto w-full px-6 pb-12">
 
         {/* Section label */}
-        <motion.div {...fadeUp(0.85)} className="text-center mb-14">
-          <p className="text-xs font-semibold tracking-[0.22em] uppercase mb-4"
+        <motion.div {...fadeUp(0.85)} className="text-center mb-8">
+          <p className="text-xs font-semibold tracking-[0.22em] uppercase mb-3"
             style={{ color: '#3f3f46' }}>
             工作流程
           </p>
-          <h2 className="text-3xl font-black tracking-tight" style={{ color: '#f4f4f5' }}>
+          <h2 className="text-2xl font-black tracking-tight" style={{ color: '#f4f4f5' }}>
             三步，从 0 到成片
           </h2>
-          <p className="text-sm mt-3" style={{ color: '#52525b' }}>
-            每一步都由 AI 完成，你只需输入关键词
-          </p>
         </motion.div>
 
         {/* Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 relative">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
           {/* Connecting line between cards */}
           <div className="hidden md:block absolute top-8 left-[36%] right-[36%] h-px"
             style={{ background: 'linear-gradient(90deg, transparent, rgba(168,85,247,0.25), transparent)' }} />
@@ -188,7 +185,7 @@ export default function LandingPage({ onEnter }: Props) {
               initial={{ opacity: 0, y: 32 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 1.0 + i * 0.13, ease: [0.22, 1, 0.36, 1] }}
-              className="relative rounded-2xl p-6 group transition-all duration-300 hover:-translate-y-1"
+              className="relative rounded-2xl p-5 group transition-all duration-300 hover:-translate-y-1"
               style={{
                 background: step.glow,
                 border: `1px solid ${step.border}`,
@@ -196,19 +193,19 @@ export default function LandingPage({ onEnter }: Props) {
               }}
             >
               {/* Number badge */}
-              <div className="flex items-center justify-between mb-5">
-                <span className="text-3xl">{step.emoji}</span>
-                <span className="text-4xl font-black"
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-2xl">{step.emoji}</span>
+                <span className="text-3xl font-black"
                   style={{ color: step.accent, opacity: 0.12, lineHeight: 1 }}>
                   {step.num}
                 </span>
               </div>
 
-              <h3 className="font-bold text-base text-white mb-0.5">{step.title}</h3>
-              <p className="text-xs font-medium mb-3" style={{ color: step.accent }}>
+              <h3 className="font-bold text-sm text-white mb-0.5">{step.title}</h3>
+              <p className="text-xs font-medium mb-2" style={{ color: step.accent }}>
                 {step.tag}
               </p>
-              <p className="text-sm leading-relaxed" style={{ color: '#71717a' }}>
+              <p className="text-xs leading-relaxed" style={{ color: '#71717a' }}>
                 {step.body}
               </p>
 
@@ -224,7 +221,7 @@ export default function LandingPage({ onEnter }: Props) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.6 }}
-          className="flex items-center justify-center gap-4 mt-16 flex-wrap"
+          className="flex items-center justify-center gap-4 mt-10 flex-wrap"
         >
           <span className="text-sm font-medium tracking-widest uppercase mr-2" style={{ color: '#3f3f46' }}>
             Powered by

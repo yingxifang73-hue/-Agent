@@ -12,6 +12,8 @@
     0 0 80px rgba(124, 58, 237, 0.08) !important;
   min-width: 300px !important;
   max-width: min(420px, calc(100vw - 32px)) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -46,11 +48,6 @@
   font-weight: 400 !important;
   color: #b4b4bc !important;
   margin-top: 10px !important;
-}
-
-/* 描述内 · 要点列表缩进 */
-.driver-popover.driverjs-ad-agent .driver-popover-description br + * {
-  display: block !important;
 }
 
 /* <b> 强调 */
@@ -137,13 +134,14 @@
   padding-top: 4px !important;
   width: 100% !important;
   box-sizing: border-box !important;
+  overflow: hidden !important;
 }
 
 .driver-popover.driverjs-ad-agent .driver-popover-footer.driverjs-tour-footer .driver-popover-progress-text {
   flex: 0 0 auto !important;
-  margin: 0 0 0 12px !important;
-  padding: 0 !important;
-  line-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  line-height: 34px !important;
   white-space: nowrap !important;
 }
 
@@ -159,11 +157,13 @@
 }
 
 .driver-popover.driverjs-ad-agent .driver-popover-footer.driverjs-tour-footer .driver-popover-navigation-btns button {
-  min-height: 36px !important;
-  padding: 0 16px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+  font-size: 13px !important;
+  white-space: nowrap !important;
 }
 
 /* 跳过区：本页 vs 全程 */
