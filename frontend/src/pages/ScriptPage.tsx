@@ -1,68 +1,103 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { generateScriptsAPI, qualityCheckAPI } from '../api';
+import PageTour, { TOUR_KEYS, type TourStep } from '../tour/PageTour';
+import FlowHintBanner from '../components/FlowHintBanner';
+import AIGeneratingPanel from '../components/AIGeneratingPanel';
 
 interface Props {
   shared: any;
   updateShared: (d: any) => void;
   onNext: () => void;
-}
-
-function SkeletonScript() {
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-pulse">
-      <div className="space-y-3">
-        {[4, 3, 3, 2, 2].map((lines, i) => (
-          <div key={i} className="bg-white/5 border border-white/10 rounded-xl p-4">
-            <div className="h-2.5 bg-white/10 rounded w-1/4 mb-3" />
-            {Array.from({ length: lines }).map((_, j) => (
-              <div key={j} className={`h-2 bg-white/8 rounded mb-1.5 ${j === lines - 1 ? 'w-3/4' : 'w-full'}`} />
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-        <div className="h-3 bg-white/10 rounded w-1/3 mb-4" />
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex gap-3 mb-4">
-            <div className="h-2 bg-purple-500/20 rounded w-12 flex-shrink-0 mt-0.5" />
-            <div className="flex-1 space-y-1.5">
-              <div className="h-2 bg-white/8 rounded w-full" />
-              <div className="h-2 bg-white/5 rounded w-2/3" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  onNavigateToTab?: (tab: string) => void;
 }
 
 const SCRIPT_STEPS = [
   '理解品牌调性与爆款规律...',
   '构思开场钩子策略...',
-  '生成15s精华版脚本...',
-  '扩展为30s完整版...',
-  '生成45s深度版脚本...',
+  '生成 15s 精华版脚本...',
+  '扩展为 30s 完整版...',
+  '生成 45s 深度版脚本...',
   '优化字幕与镜头节奏...',
 ];
 
-function ScriptLoadingSteps() {
-  const [step, setStep] = useState(0);
-  React.useEffect(() => {
-    const t = setInterval(() => setStep(s => Math.min(s + 1, SCRIPT_STEPS.length - 1)), 2000);
-    return () => clearInterval(t);
-  }, []);
+/** 脚本骨架屏：左侧卡片列表 + 右侧时间线，带 shimmer */
+function ShimmerScriptCard({ lines, delay = 0 }: { lines: number; delay?: number }) {
   return (
-    <div className="mt-4 space-y-1.5">
-      {SCRIPT_STEPS.map((s, i) => (
-        <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: i <= step ? 1 : 0.25 }}
-          className="flex items-center gap-2 text-xs">
-          <span className={`flex-shrink-0 ${i < step ? 'text-green-400' : i === step ? 'text-purple-400' : 'text-gray-600'}`}>
-            {i < step ? '✓' : i === step ? '⟳' : '○'}
-          </span>
-          <span className={i <= step ? 'text-gray-300' : 'text-gray-600'}>{s}</span>
-        </motion.div>
-      ))}
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, delay }}
+      className="relative overflow-hidden bg-white/[0.03] border border-white/[0.07] rounded-xl p-4 flex-shrink-0"
+    >
+      <motion.div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.03) 50%, transparent 80%)',
+        }}
+        animate={{ x: ['-100%', '140%'] }}
+        transition={{ duration: 1.6, repeat: Infinity, ease: 'linear', repeatDelay: 1.1 + delay }}
+      />
+      <div className="h-[9px] bg-purple-400/15 rounded w-1/4 mb-3" />
+      <div className="space-y-2">
+        {Array.from({ length: lines }).map((_, j) => (
+          <div
+            key={j}
+            className="h-[8px] bg-white/[0.05] rounded"
+            style={{ width: j === lines - 1 ? '70%' : '100%' }}
+          />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function SkeletonScript() {
+  const leftCards = [
+    { lines: 2, label: '开场钩子' },
+    { lines: 2, label: '核心卖点' },
+    { lines: 2, label: '信任背书' },
+    { lines: 1, label: '收尾 CTA' },
+    { lines: 1, label: 'BGM 风格' },
+  ];
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Left: script field cards */}
+      <div className="space-y-3">
+        {leftCards.map((c, i) => (
+          <ShimmerScriptCard key={c.label} lines={c.lines} delay={i * 0.05} />
+        ))}
+      </div>
+      {/* Right: timeline */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, delay: 0.08 }}
+        className="relative overflow-hidden bg-white/[0.03] border border-white/[0.07] rounded-2xl p-5"
+      >
+        <motion.div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(105deg, transparent 20%, rgba(255,255,255,0.025) 50%, transparent 80%)',
+          }}
+          animate={{ x: ['-100%', '140%'] }}
+          transition={{ duration: 2.0, repeat: Infinity, ease: 'linear', repeatDelay: 1.4 }}
+        />
+        {/* Timeline title */}
+        <div className="h-[10px] bg-white/[0.07] rounded w-1/3 mb-5" />
+        {/* Timeline rows */}
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex gap-3 mb-4">
+            <div className="h-[9px] bg-purple-500/20 rounded w-10 flex-shrink-0 mt-0.5" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-[9px] bg-white/[0.06] rounded w-full" />
+              <div className="h-[8px] bg-white/[0.04] rounded" style={{ width: `${55 + i * 8}%` }} />
+            </div>
+          </div>
+        ))}
+      </motion.div>
     </div>
   );
 }
@@ -73,7 +108,28 @@ const durationColors: Record<number, string> = {
   45: 'from-pink-600 to-pink-700',
 };
 
-export default function ScriptPage({ shared, updateShared, onNext }: Props) {
+const scriptTourSteps: TourStep[] = [
+  {
+    target: '[data-tour="script-config"]',
+    title: '生成广告脚本',
+    description:
+      '· 可修改品牌调性，让风格更贴合<br>' +
+      '· 点「生成脚本」，约 20 秒出结果<br><br>' +
+      '<span style="color:#a78bfa">没有关键词？先去爆款分析填一下</span>',
+    side: 'bottom',
+  },
+  {
+    target: '[data-tour="script-after-tip"]',
+    title: '三个版本，选一个往下走',
+    description:
+      '· 切换 <b>15s / 30s / 45s</b> 对比内容<br>' +
+      '· 用「AI 质检」检查是否有违规风险<br>' +
+      '· 选好后点「进入自动剪辑」',
+    side: 'top',
+  },
+];
+
+export default function ScriptPage({ shared, updateShared, onNext, onNavigateToTab }: Props) {
   const [loading, setLoading] = useState(false);
   const [scripts, setScripts] = useState<any>(shared.scriptsData || null);
   const [selected, setSelected] = useState(0);
@@ -81,6 +137,8 @@ export default function ScriptPage({ shared, updateShared, onNext }: Props) {
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<any>(null);
+
+  const tourSteps = useMemo(() => scriptTourSteps, []);
 
   const handleGenerate = async () => {
     if (!shared.keyword) { setError('请先在爆款分析台填写关键词'); return; }
@@ -121,13 +179,25 @@ export default function ScriptPage({ shared, updateShared, onNext }: Props) {
 
   return (
     <div className="pb-16">
+      <PageTour steps={tourSteps} storageKey={TOUR_KEYS.script} />
+
+      {!shared.trendData && onNavigateToTab && (
+        <FlowHintBanner
+          actionLabel="去爆款分析"
+          onAction={() => onNavigateToTab('analyze')}
+        >
+          还没有趋势分析结果。请先在<strong className="text-amber-100">爆款分析</strong>
+          填写产品信息并点击「开始分析」，再回到这里生成脚本会更贴合赛道。
+        </FlowHintBanner>
+      )}
+
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-white mb-1">脚本工坊</h2>
         <p className="text-gray-400 text-sm">AI 创意总监生成3条竖版脚本，Agent 质检员自动审核风险</p>
       </div>
 
       {/* Config Card */}
-      <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-6 mb-6 shadow-xl">
+      <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-6 mb-6 shadow-xl" data-tour="script-config">
         <div className="flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[220px]">
             <label className="text-xs text-gray-400 mb-1.5 block font-medium">品牌调性</label>
@@ -138,15 +208,52 @@ export default function ScriptPage({ shared, updateShared, onNext }: Props) {
             <span>关键词：<span className="text-purple-300 font-medium">{shared.keyword || '—'}</span></span>
             <span>受众：<span className="text-purple-300 font-medium">{shared.audience || '—'}</span></span>
           </div>
-          <button onClick={handleGenerate} disabled={loading}
+          <button data-tour="script-generate-btn" onClick={handleGenerate} disabled={loading}
             className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-purple-900/40 flex items-center gap-2">
             {loading
-              ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> 生成中...</>
+              ? <><div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" /> 生成中...</>
               : <><span>✍️</span> 生成脚本</>}
           </button>
         </div>
-        {error && <div className="mt-3 flex items-center gap-2 text-red-400 text-xs bg-red-900/20 border border-red-700/30 rounded-lg px-3 py-2"><span>⚠️</span>{error}</div>}
-        {loading && <ScriptLoadingSteps />}
+        {error && (
+          <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 text-red-400 text-xs bg-red-900/20 border border-red-700/30 rounded-lg px-3 py-2">
+            <div className="flex items-start gap-2 flex-1 min-w-0">
+              <span>⚠️</span>
+              <span className="leading-relaxed">{error}</span>
+            </div>
+            {(error.startsWith('生成失败') || error.startsWith('质检失败')) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const q = error.startsWith('质检失败');
+                  const g = error.startsWith('生成失败');
+                  setError('');
+                  if (q && scripts) handleQualityCheck();
+                  else if (g && shared.keyword) handleGenerate();
+                }}
+                disabled={loading || checking}
+                className="self-start sm:self-center rounded-md bg-white/10 hover:bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-red-100 disabled:opacity-50"
+              >
+                重试
+              </button>
+            )}
+          </div>
+        )}
+        {loading && (
+          <AIGeneratingPanel
+            steps={SCRIPT_STEPS}
+            stepInterval={2800}
+            label="脚本创作中"
+          />
+        )}
+      </div>
+
+      <div
+        data-tour="script-after-tip"
+        className="mb-6 rounded-xl border border-purple-500/20 bg-purple-500/5 px-4 py-3 text-xs text-gray-400 leading-relaxed"
+      >
+        <span className="text-purple-400 mr-1">💡</span>
+        生成脚本后可切换 <strong className="text-gray-300">15 / 30 / 45 秒</strong> 版本，使用「AI 质检」检查风险，再进入自动剪辑上传素材。
       </div>
 
       {loading && <SkeletonScript />}
@@ -157,7 +264,7 @@ export default function ScriptPage({ shared, updateShared, onNext }: Props) {
             {/* Duration Selector */}
             <div className="flex gap-2 mb-5">
               {scripts.scripts?.map((s: any, i: number) => (
-                <button key={i} onClick={() => { setSelected(i); setCheckResult(null); }}
+                <button key={i} onClick={() => { setSelected(i); setCheckResult(null); updateShared({ editorSelectedScript: i }); }}
                   className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                     selected === i
                       ? `bg-gradient-to-r ${durationColors[s.duration] || 'from-purple-600 to-purple-700'} text-white shadow-lg`
@@ -191,8 +298,13 @@ export default function ScriptPage({ shared, updateShared, onNext }: Props) {
                       className="text-sm text-gray-400 hover:text-white border border-white/10 hover:border-white/20 px-5 py-2.5 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed">
                       {checking ? '质检中...' : '🔍 AI 质检'}
                     </button>
-                    <button onClick={onNext}
-                      className="text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 px-6 py-2.5 rounded-xl transition-all shadow-lg shadow-purple-900/40">
+                    <button
+                      onClick={() => {
+                        updateShared({ editorSelectedScript: selected });
+                        onNext();
+                      }}
+                      className="text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 px-6 py-2.5 rounded-xl transition-all shadow-lg shadow-purple-900/40"
+                    >
                       进入自动剪辑 →
                     </button>
                   </div>

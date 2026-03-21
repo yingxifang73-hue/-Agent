@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  AUTO_TOUR_OFF_KEY,
+  SKIP_GUIDE_KEY,
+  FIRST_FLOW_COMPLETE_KEY,
+  TOUR_KEYS,
+  clearAllTours,
+} from './tour/PageTour';
 import LandingPage from './pages/LandingPage';
 import AnalyzePage from './pages/AnalyzePage';
 import ScriptPage from './pages/ScriptPage';
@@ -30,6 +37,7 @@ interface SharedState {
 export default function App() {
   const [showLanding, setShowLanding] = useState(true);
   const [activeTab, setActiveTab] = useState('analyze');
+  const [libraryListTick, setLibraryListTick] = useState(0);
   const [shared, setShared] = useState<SharedState>({
     keyword: '',
     audience: '',
@@ -48,6 +56,16 @@ export default function App() {
 
   const activeIndex = tabs.findIndex(t => t.id === activeTab);
 
+  const goToTab = (id: string) => setActiveTab(id);
+
+  /** 用于步骤条悬停提示：软引导，不强制禁点 */
+  const tabHint = (id: string): string | undefined => {
+    if (id === 'script' && !shared.trendData) return '建议先在「爆款分析」跑完分析，脚本会更准';
+    if (id === 'editor' && !shared.scriptsData) return '请先在「脚本工坊」生成脚本';
+    if (id === 'library' && !shared.scriptsData) return '生成并保存成片后，会出现在成片库';
+    return undefined;
+  };
+
   if (showLanding) {
     return (
       <AnimatePresence>
@@ -57,7 +75,17 @@ export default function App() {
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.4 }}
         >
-          <LandingPage onEnter={() => setShowLanding(false)} />
+          <LandingPage
+            onEnter={() => {
+              try {
+                clearAllTours();
+                sessionStorage.setItem('ad_agent_from_landing', '1');
+              } catch {
+                /* private mode */
+              }
+              setShowLanding(false);
+            }}
+          />
         </motion.div>
       </AnimatePresence>
     );
@@ -87,16 +115,37 @@ export default function App() {
             {/* Title */}
             <span className="text-[14px] font-semibold tracking-wide text-white">广告自动生成系统</span>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              const map: Record<string, string> = {
+                analyze: TOUR_KEYS.analyze,
+                script: TOUR_KEYS.script,
+                editor: TOUR_KEYS.editor,
+                library: TOUR_KEYS.library,
+              };
+              localStorage.removeItem(AUTO_TOUR_OFF_KEY);
+              localStorage.removeItem(SKIP_GUIDE_KEY);
+              localStorage.removeItem(FIRST_FLOW_COMPLETE_KEY);
+              localStorage.removeItem(map[activeTab] || TOUR_KEYS.analyze);
+              window.dispatchEvent(new Event('ad-agent-start-tour'));
+            }}
+            className="text-xs text-purple-400/90 hover:text-purple-300 px-3 py-1.5 rounded-lg border border-purple-500/25 hover:border-purple-400/50 bg-purple-500/5 transition-colors"
+          >
+            新手引导
+          </button>
         </div>
       </header>
 
       <div className="max-w-6xl mx-auto px-6 pt-8">
         {/* Step Progress Bar */}
-        <div className="mb-8">
+        <div className="mb-8" data-tour="flow-nav">
           <div className="flex items-center gap-0">
             {tabs.map((tab, i) => (
               <React.Fragment key={tab.id}>
                 <button
+                  type="button"
+                  title={tabHint(tab.id)}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative group ${
                     activeTab === tab.id
@@ -142,12 +191,28 @@ export default function App() {
               <AnalyzePage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('script')} />
             )}
             {activeTab === 'script' && (
-              <ScriptPage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('editor')} />
+              <ScriptPage
+                shared={shared}
+                updateShared={updateShared}
+                onNext={() => setActiveTab('editor')}
+                onNavigateToTab={goToTab}
+              />
             )}
             {activeTab === 'editor' && (
-              <EditorPage shared={shared} updateShared={updateShared} onNext={() => setActiveTab('library')} />
+              <EditorPage
+                shared={shared}
+                updateShared={updateShared}
+                onNext={() => setActiveTab('library')}
+                onNavigateToTab={goToTab}
+                onSavedToLibrary={() => setLibraryListTick(t => t + 1)}
+              />
             )}
-            {activeTab === 'library' && <LibraryPage />}
+            {activeTab === 'library' && (
+              <LibraryPage
+                onGoToEditor={() => setActiveTab('editor')}
+                listRefreshKey={libraryListTick}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>

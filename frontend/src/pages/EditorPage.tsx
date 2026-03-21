@@ -1,11 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadMaterialsAPI, renderVideoAPI, deletePreviewAPI, saveJobAPI } from '../api';
+import PageTour, { TOUR_KEYS, markFirstFlowCompleted, type TourStep } from '../tour/PageTour';
+import FlowHintBanner from '../components/FlowHintBanner';
 
 interface Props {
   shared: any;
   updateShared: (d: any) => void;
   onNext: () => void;
+  onNavigateToTab?: (tab: string) => void;
+  onSavedToLibrary?: () => void;
 }
 
 function RenderProgress() {
@@ -39,8 +43,37 @@ function RenderProgress() {
   );
 }
 
+const editorTourSteps: TourStep[] = [
+  {
+    target: '[data-tour="editor-upload"]',
+    title: '上传素材（可选）',
+    description:
+      '· 支持图片（JPG / PNG）和视频（MP4）<br>' +
+      '· 点虚线框选文件，再点「上传素材」<br>' +
+      '· 不上传也能出片，会用默认占位画面',
+    side: 'bottom',
+  },
+  {
+    target: '[data-tour="editor-scripts"]',
+    title: '选择脚本版本',
+    description:
+      '· 选 <b>15s / 30s / 45s</b> 中的一个<br>' +
+      '· 短视频建议先用 15s 测试效果<br>' +
+      '· 选好后点「一键生成视频」',
+    side: 'bottom',
+  },
+  {
+    target: '[data-tour="editor-preview"]',
+    title: '预览并保存',
+    description:
+      '· 视频生成后在这里播放检查<br>' +
+      '· 不满意点「重新生成」重来<br>' +
+      '· 满意后点「保存到成片库」完成',
+    side: 'left',
+  },
+];
 
-export default function EditorPage({ shared, updateShared, onNext }: Props) {
+export default function EditorPage({ shared, updateShared, onNext, onNavigateToTab, onSavedToLibrary }: Props) {
   // 从 shared 读取持久化字段，切换 tab 后状态不丢失
   const files: File[] = shared.editorFiles || [];
   const selectedScript: number = shared.editorSelectedScript ?? 0;
@@ -64,6 +97,8 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
   const [error, setError] = useState('');
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const tourSteps = useMemo(() => editorTourSteps, []);
 
   // 统一管理 object URL，文件列表变化时重新生成
   useEffect(() => {
@@ -135,7 +170,8 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
     setSaving(true);
     try {
       await saveJobAPI(filename);
-      // 保存成功后清空当前视频状态，跳转成片库
+      markFirstFlowCompleted();
+      onSavedToLibrary?.();
       setVideoUrl('');
       updateShared({ editorVideoUrl: '' });
       onNext();
@@ -146,6 +182,18 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
 
   return (
     <div className="pb-16">
+      <PageTour steps={tourSteps} storageKey={TOUR_KEYS.editor} />
+
+      {!shared.scriptsData && onNavigateToTab && (
+        <FlowHintBanner
+          actionLabel="去脚本工坊"
+          onAction={() => onNavigateToTab('script')}
+        >
+          还没有可用的广告脚本。请先在<strong className="text-amber-100">脚本工坊</strong>
+          生成脚本，再回到这里合成视频。
+        </FlowHintBanner>
+      )}
+
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-white mb-1">自动剪辑台</h2>
         <p className="text-gray-400 text-sm">上传素材包，AI 剪辑导演自动编排时间线，输出抖音 1080×1920 竖版成片</p>
@@ -155,7 +203,7 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
         {/* Left Panel */}
         <div className="space-y-4">
           {/* Upload */}
-          <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-5">
+          <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-5" data-tour="editor-upload">
             <h3 className="text-sm font-semibold text-gray-200 mb-4 flex items-center gap-2">
               <span className="w-6 h-6 bg-orange-500/15 rounded-lg flex items-center justify-center text-xs">📁</span>
               素材包上传
@@ -221,7 +269,7 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
           </div>
 
           {/* Script Selector */}
-          <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-5">
+          <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-5" data-tour="editor-scripts">
             <h3 className="text-sm font-semibold text-gray-200 mb-4 flex items-center gap-2">
               <span className="w-6 h-6 bg-purple-500/15 rounded-lg flex items-center justify-center text-xs">📋</span>
               选择脚本版本
@@ -252,7 +300,9 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
           <AnimatePresence mode="wait">
             {videoUrl ? (
               <motion.div key="confirm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                className="flex gap-3">
+                className="flex gap-3"
+                data-tour="editor-render"
+              >
                 <button onClick={handleDiscard}
                   className="flex-1 py-3.5 rounded-xl text-sm font-semibold text-gray-300 border border-white/15 hover:border-white/30 hover:text-white transition-all">
                   重新生成
@@ -263,7 +313,7 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
                 </button>
               </motion.div>
             ) : (
-              <motion.button key="render" onClick={handleRender} disabled={rendering || scripts.length === 0}
+              <motion.button key="render" data-tour="editor-render" onClick={handleRender} disabled={rendering || scripts.length === 0}
                 initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
                 className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-xl shadow-purple-900/40 flex items-center justify-center gap-2">
                 {rendering
@@ -284,14 +334,58 @@ export default function EditorPage({ shared, updateShared, onNext }: Props) {
           </AnimatePresence>
 
           {error && (
-            <div className="flex items-center gap-2 text-red-400 text-xs bg-red-900/20 border border-red-700/30 rounded-xl px-4 py-3">
-              <span>⚠️</span>{error}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 text-red-400 text-xs bg-red-900/20 border border-red-700/30 rounded-xl px-4 py-3">
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <span className="flex-shrink-0">⚠️</span>
+                <span className="leading-relaxed">{error}</span>
+              </div>
+              <div className="flex flex-wrap gap-2 flex-shrink-0">
+                {error.startsWith('上传失败') && files.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      handleUpload();
+                    }}
+                    disabled={uploading}
+                    className="rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-red-100 disabled:opacity-50"
+                  >
+                    重试上传
+                  </button>
+                )}
+                {error.startsWith('渲染失败') && shared.scriptsData && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      handleRender();
+                    }}
+                    disabled={rendering}
+                    className="rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-red-100 disabled:opacity-50"
+                  >
+                    重试渲染
+                  </button>
+                )}
+                {error.startsWith('保存失败') && videoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      handleSave();
+                    }}
+                    disabled={saving}
+                    className="rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-red-100 disabled:opacity-50"
+                  >
+                    重试保存
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
 
         {/* Right: Preview */}
-        <div className="bg-gradient-to-br from-white/[0.04] to-transparent border border-white/10 rounded-2xl p-6 flex flex-col">
+        <div className="bg-gradient-to-br from-white/[0.04] to-transparent border border-white/10 rounded-2xl p-6 flex flex-col" data-tour="editor-preview">
           <h3 className="text-sm font-semibold text-gray-300 mb-5 flex items-center gap-2">
             <span className="w-6 h-6 bg-blue-500/15 rounded-lg flex items-center justify-center text-xs">📱</span>
             预览区 <span className="text-xs text-gray-600 font-normal">1080 × 1920 竖版</span>

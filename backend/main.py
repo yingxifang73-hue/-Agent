@@ -70,31 +70,6 @@ def health():
     return {"status": "ok"}
 
 
-# ── 前端静态文件（生产环境部署） ──────────────────────────────────────────────
-_frontend_build = Path(__file__).parent.parent / "frontend" / "build"
-if _frontend_build.exists():
-    app.mount(
-        "/static",
-        StaticFiles(directory=str(_frontend_build / "static")),
-        name="react-static",
-    )
-
-    @app.get("/")
-    def serve_index():
-        return FileResponse(str(_frontend_build / "index.html"))
-
-    @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
-        candidate = _frontend_build / full_path
-        if candidate.exists() and candidate.is_file():
-            return FileResponse(str(candidate))
-        return FileResponse(str(_frontend_build / "index.html"))
-else:
-    @app.get("/")
-    def root():
-        return {"message": "广告自动生成系统运行中", "version": "1.0.0"}
-
-
 @app.post("/api/analyze")
 def analyze(req: AnalyzeRequest):
     try:
@@ -336,6 +311,31 @@ def list_jobs():
             })
     output_files.sort(key=lambda x: x["created"], reverse=True)
     return {"success": True, "data": output_files}
+
+
+# ── 前端静态文件（生产环境部署，必须在所有 API 路由之后注册）──────────────────
+_frontend_build = Path(__file__).parent.parent / "frontend" / "build"
+if _frontend_build.exists():
+    app.mount(
+        "/static",
+        StaticFiles(directory=str(_frontend_build / "static")),
+        name="react-static",
+    )
+
+    @app.get("/")
+    def serve_index():
+        return FileResponse(str(_frontend_build / "index.html"))
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        candidate = _frontend_build / full_path
+        if candidate.exists() and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_frontend_build / "index.html"))
+else:
+    @app.get("/")
+    def root():
+        return {"message": "广告自动生成系统运行中", "version": "1.0.0"}
 
 
 if __name__ == "__main__":

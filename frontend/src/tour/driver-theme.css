@@ -1,0 +1,243 @@
+/* driver.js 暗色主题：与主站紫色系统一，中文优先字体栈 */
+
+.driver-popover.driverjs-ad-agent {
+  background: linear-gradient(165deg, rgba(22, 22, 30, 0.98) 0%, rgba(14, 14, 20, 0.99) 100%) !important;
+  color: #e4e4e7 !important;
+  border: 1px solid rgba(168, 85, 247, 0.28) !important;
+  border-radius: 18px !important;
+  padding: 20px 20px 16px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 24px 56px rgba(0, 0, 0, 0.65),
+    0 0 80px rgba(124, 58, 237, 0.08) !important;
+  min-width: 300px !important;
+  max-width: min(420px, calc(100vw - 32px)) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 覆盖 driver 默认的 Helvetica，中文用系统黑体 */
+.driver-popover.driverjs-ad-agent,
+.driver-popover.driverjs-ad-agent * {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans SC',
+    sans-serif !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.35 !important;
+  color: #fafafa !important;
+  margin: 0 0 2px 0 !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-description {
+  font-size: 13.5px !important;
+  line-height: 1.85 !important;
+  font-weight: 400 !important;
+  color: #b4b4bc !important;
+  margin-top: 10px !important;
+}
+
+/* 描述内 · 要点列表缩进 */
+.driver-popover.driverjs-ad-agent .driver-popover-description br + * {
+  display: block !important;
+}
+
+/* <b> 强调 */
+.driver-popover.driverjs-ad-agent .driver-popover-description b {
+  color: #e4e4e7 !important;
+  font-weight: 600 !important;
+}
+
+/* 顶部小分割线，让标题和要点更分层 */
+.driver-popover.driverjs-ad-agent .driver-popover-description {
+  padding-top: 2px !important;
+  border-top: 1px solid rgba(255,255,255,0.05) !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-progress-text {
+  color: #71717a !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+}
+
+/* 底部按钮基础 */
+.driver-popover.driverjs-ad-agent .driver-popover-footer button {
+  text-shadow: none !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.01em !important;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button {
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f4f4f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button:hover:not(:disabled):not(.driver-popover-btn-disabled) {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button.driver-popover-prev-btn:disabled,
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button.driver-popover-prev-btn.driver-popover-btn-disabled {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  color: #a1a1aa !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button.driver-popover-next-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #c084fc 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4) !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-navigation-btns button.driver-popover-next-btn:hover:not(:disabled) {
+  filter: brightness(1.06) !important;
+  box-shadow: 0 6px 22px rgba(124, 58, 237, 0.48) !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-close-btn {
+  color: #52525b !important;
+}
+
+/* 底部一行：跳过 + 进度 靠左，上一步/下一步 靠右 */
+.driver-popover.driverjs-ad-agent .driver-popover-footer.driverjs-tour-footer {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  margin-top: 20px !important;
+  padding-top: 4px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-footer.driverjs-tour-footer .driver-popover-progress-text {
+  flex: 0 0 auto !important;
+  margin: 0 0 0 12px !important;
+  padding: 0 !important;
+  line-height: 36px !important;
+  white-space: nowrap !important;
+}
+
+.driver-popover.driverjs-ad-agent
+  .driver-popover-footer.driverjs-tour-footer
+  .driver-popover-navigation-btns {
+  display: flex !important;
+  flex-grow: 0 !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.driver-popover.driverjs-ad-agent .driver-popover-footer.driverjs-tour-footer .driver-popover-navigation-btns button {
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 跳过区：本页 vs 全程 */
+.driver-popover.driverjs-ad-agent .driverjs-skip-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+@media (min-width: 380px) {
+  .driver-popover.driverjs-ad-agent .driverjs-skip-wrap {
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}
+
+.driver-popover.driverjs-ad-agent button.driverjs-skip-page {
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #e4e4e7 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: none !important;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease !important;
+}
+
+.driver-popover.driverjs-ad-agent button.driverjs-skip-page:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #fafafa !important;
+}
+
+.driver-popover.driverjs-ad-agent button.driverjs-skip-all {
+  all: unset !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 36px !important;
+  padding: 0 6px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #71717a !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  transition: color 0.18s ease !important;
+}
+
+.driver-popover.driverjs-ad-agent button.driverjs-skip-all:hover {
+  color: #a1a1aa !important;
+}
+
+/* 箭头与面板背景一致 */
+.driver-popover.driverjs-ad-agent .driver-popover-arrow-side-left,
+.driver-popover.driverjs-ad-agent .driver-popover-arrow-side-right,
+.driver-popover.driverjs-ad-agent .driver-popover-arrow-side-top,
+.driver-popover.driverjs-ad-agent .driver-popover-arrow-side-bottom {
+  border-color: transparent #16161e transparent transparent !important;
+}
