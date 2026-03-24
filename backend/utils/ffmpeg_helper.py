@@ -578,7 +578,14 @@ def render_video_from_materials(material_paths: list, script: dict, job_id: str,
             pass
 
     bgm_style = script.get("bgm_style", "")
-    subtitle_text = script.get("subtitle_text", "")
+
+    # 只用各镜头的 caption 字段拼接，避免读到"镜头描述"等非台词内容
+    captions = [clean_text(s.get("caption") or "") for s in shot_list]
+    tts_text = "。".join(c for c in captions if c)
+    # 兜底：若 caption 全为空则用 subtitle_text
+    if not tts_text:
+        tts_text = clean_text(script.get("subtitle_text", ""))
+
     preview_path = str(PREVIEW_DIR / f"ad_{job_id}.mp4")
     bgm_path = str(TEMP_DIR / f"bgm_{job_id}.aac")
     tts_path = str(TEMP_DIR / f"tts_{job_id}.mp3")
@@ -593,10 +600,10 @@ def render_video_from_materials(material_paths: list, script: dict, job_id: str,
 
     # 生成 TTS 口播（需要 edge-tts 且 voice_name 非空）
     tts_ok = False
-    if voice_name and subtitle_text:
+    if voice_name and tts_text:
         try:
             from utils.tts_helper import generate_tts
-            tts_ok = generate_tts(subtitle_text, voice_name, tts_path)
+            tts_ok = generate_tts(tts_text, voice_name, tts_path)
         except Exception as e:
             print(f"[TTS] 生成失败: {e}")
 
