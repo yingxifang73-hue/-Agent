@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { uploadMaterialsAPI, renderVideoAPI, deletePreviewAPI, saveJobAPI, listVoicesAPI } from '../api';
+import { uploadMaterialsAPI, renderVideoAPI, deletePreviewAPI, saveJobAPI, listVoicesAPI, renderStatusAPI } from '../api';
 import PageTour, { TOUR_KEYS, markFirstFlowCompleted, type TourStep } from '../tour/PageTour';
 import FlowHintBanner from '../components/FlowHintBanner';
 
@@ -150,16 +150,48 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
     } finally { setUploading(false); }
   };
 
+  const pollRenderStatus = async (renderId: string): Promise<void> => {
+    const MAX_WAIT_MS = 600_000; // 最长等 10 分钟
+    const INTERVAL_MS = 4_000;
+    const start = Date.now();
+
+    while (Date.now() - start < MAX_WAIT_MS) {
+      await new Promise(r => setTimeout(r, INTERVAL_MS));
+      try {
+        const res = await renderStatusAPI(renderId);
+        const data = res.data;
+        if (data.status === 'done') {
+          setVideoUrl((process.env.REACT_APP_API_URL || '') + data.video_url);
+          setRendering(false);
+          return;
+        }
+        if (data.status === 'error') {
+          setError('渲染失败：' + (data.error || '未知错误'));
+          setRendering(false);
+          return;
+        }
+        // status === 'rendering' 继续等
+      } catch (_) {
+        // 网络抖动，继续重试
+      }
+    }
+    setError('渲染超时，请重试');
+    setRendering(false);
+  };
+
   const handleRender = async () => {
     if (!shared.scriptsData) { setError('请先在脚本工坊生成脚本'); return; }
     setError(''); setRendering(true); setVideoUrl('');
     try {
       const voice = ttsEnabled ? selectedVoice : '';
       const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData), voice);
-      setVideoUrl((process.env.REACT_APP_API_URL || '') + res.data.video_url);
+      const renderId = res.data.render_id;
+      // 异步轮询，不阻塞
+      pollRenderStatus(renderId);
     } catch (e: any) {
       setError('渲染失败：' + (e?.response?.data?.detail || e.message));
-    } finally { setRendering(false); }
+      setRendering(false);
+    }
   };
 
   const handleDiscard = async () => {
@@ -171,10 +203,12 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
     try {
       const voice = ttsEnabled ? selectedVoice : '';
       const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData), voice);
-      setVideoUrl((process.env.REACT_APP_API_URL || '') + res.data.video_url);
+      const renderId = res.data.render_id;
+      pollRenderStatus(renderId);
     } catch (e: any) {
       setError('渲染失败：' + (e?.response?.data?.detail || e.message));
-    } finally { setRendering(false); }
+      setRendering(false);
+    }
   };
 
   const handleSave = async () => {

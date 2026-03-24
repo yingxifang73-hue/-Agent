@@ -59,6 +59,9 @@ export const renderVideoAPI = (
 
 export const listVoicesAPI = () => api.get('/api/tts/voices');
 
+export const renderStatusAPI = (renderId: string) =>
+  api.get(`/api/render-status/${renderId}`, { timeout: 10000 });
+
 export const listJobsAPI = () => api.get('/api/jobs');
 
 export const deleteJobAPI = (filename: string) => api.delete(`/api/jobs`, { params: { filename } });

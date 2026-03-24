@@ -7,6 +7,7 @@ from typing import Optional, List
 import os
 import uuid
 import shutil
+import threading
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -62,6 +63,7 @@ class RenderRequest(BaseModel):
     job_id: Optional[str] = None
 
 
+# job_status: render_id -> {"status": "rendering"|"done"|"error", "video_url": ..., "thumbs": ..., "cover": ..., "error": ...}
 job_status = {}
 
 
@@ -127,6 +129,33 @@ def list_voices():
     return {"success": True, "voices": get_available_voices()}
 
 
+def _do_render(render_id: str, material_paths: list, script: dict, voice_name: str):
+    """后台线程执行渲染，结果写入 job_status"""
+    try:
+        output_path = render_video_from_materials(material_paths, script, render_id, voice_name=voice_name)
+        filename = Path(output_path).name
+
+        thumb_paths = []
+        try:
+            thumb_paths = extract_thumbnails(output_path, num=3)
+        except Exception:
+            pass
+        thumb_urls = [f"/preview/{Path(p).name}" for p in thumb_paths]
+        cover_url = thumb_urls[0] if thumb_urls else ""
+
+        job_status[render_id] = {
+            "status": "done",
+            "video_url": f"/preview/{filename}",
+            "filename": filename,
+            "thumbs": thumb_urls,
+            "cover": cover_url,
+        }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        job_status[render_id] = {"status": "error", "error": str(e)}
+
+
 @app.post("/api/render-video")
 async def render_video(
     script_index: int = Form(0),
@@ -137,56 +166,38 @@ async def render_video(
 ):
     import json
 
-    try:
-        scripts_data = json.loads(scripts_json)
-        scripts = scripts_data.get("scripts", [])
-        if not scripts or script_index >= len(scripts):
-            raise HTTPException(status_code=400, detail="脚本数据无效")
+    scripts_data = json.loads(scripts_json)
+    scripts = scripts_data.get("scripts", [])
+    if not scripts or script_index >= len(scripts):
+        raise HTTPException(status_code=400, detail="脚本数据无效")
 
-        script = scripts[script_index]
+    script = scripts[script_index]
+    job_dir = UPLOADS_DIR / "temp" / job_id
+    material_paths = []
+    if job_dir.exists():
+        for f in job_dir.iterdir():
+            if f.suffix.lower() in [".jpg", ".jpeg", ".png", ".mp4", ".mov", ".webp"]:
+                material_paths.append(str(f))
 
-        job_dir = UPLOADS_DIR / "temp" / job_id
-        material_paths = []
-        if job_dir.exists():
-            for f in job_dir.iterdir():
-                if f.suffix.lower() in [".jpg", ".jpeg", ".png", ".mp4", ".mov", ".webp"]:
-                    material_paths.append(str(f))
+    render_id = f"{job_id}_{script_index}"
+    job_status[render_id] = {"status": "rendering"}
 
-        render_id = f"{job_id}_{script_index}"
-        job_status[render_id] = "rendering"
+    # 在后台线程异步执行，立即返回 render_id
+    t = threading.Thread(target=_do_render, args=(render_id, material_paths, script, voice_name), daemon=True)
+    t.start()
 
-        output_path = render_video_from_materials(material_paths, script, render_id, voice_name=voice_name)
+    return {"success": True, "render_id": render_id}
 
-        job_status[render_id] = "done"
 
-        filename = Path(output_path).name
-        base = Path(output_path).stem
-
-        # 自动截取 3 张缩略图
-        thumb_paths = []
-        try:
-            thumb_paths = extract_thumbnails(output_path, num=3)
-        except Exception:
-            pass
-        thumb_urls = [f"/preview/{Path(p).name}" for p in thumb_paths]
-        # 默认封面取第一张缩略图
-        cover_url = thumb_urls[0] if thumb_urls else ""
-
-        return {
-            "success": True,
-            "render_id": render_id,
-            "video_url": f"/preview/{filename}",
-            "filename": filename,
-            "thumbs": thumb_urls,
-            "cover": cover_url,
-        }
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"视频渲染失败：{str(e)}")
+@app.get("/api/render-status/{render_id}")
+def render_status(render_id: str):
+    """前端轮询此接口查询渲染进度"""
+    info = job_status.get(render_id)
+    if info is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    if isinstance(info, str):
+        return {"status": info}
+    return info
 
 
 @app.post("/api/jobs/save")
