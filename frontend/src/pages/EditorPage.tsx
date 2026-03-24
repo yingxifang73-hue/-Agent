@@ -315,7 +315,6 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
               <h3 className="text-sm font-semibold text-gray-200 flex items-center gap-2">
                 <span className="w-6 h-6 bg-blue-500/15 rounded-lg flex items-center justify-center text-xs">🎙️</span>
                 AI 口播配音
-                <span className="text-[10px] font-normal text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md">FREE</span>
               </h3>
               <button
                 onClick={() => setTtsEnabled(v => !v)}
