@@ -43,17 +43,21 @@ export const renderVideoAPI = (
   jobId: string,
   scriptIndex: number,
   keyword: string,
-  scriptsJson: string
+  scriptsJson: string,
+  voiceName: string = ''
 ) => {
   const formData = new FormData();
   formData.append('job_id', jobId);
   formData.append('script_index', String(scriptIndex));
   formData.append('keyword', keyword);
   formData.append('scripts_json', scriptsJson);
+  formData.append('voice_name', voiceName);
   return api.post('/api/render-video', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 };
+
+export const listVoicesAPI = () => api.get('/api/tts/voices');
 
 export const listJobsAPI = () => api.get('/api/jobs');
 

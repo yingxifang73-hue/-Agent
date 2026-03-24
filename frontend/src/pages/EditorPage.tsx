@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { uploadMaterialsAPI, renderVideoAPI, deletePreviewAPI, saveJobAPI } from '../api';
+import { uploadMaterialsAPI, renderVideoAPI, deletePreviewAPI, saveJobAPI, listVoicesAPI } from '../api';
 import PageTour, { TOUR_KEYS, markFirstFlowCompleted, type TourStep } from '../tour/PageTour';
 import FlowHintBanner from '../components/FlowHintBanner';
 
@@ -98,7 +98,19 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // TTS 音色
+  const [voices, setVoices] = useState<string[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<string>('温柔女声');
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+
   const tourSteps = useMemo(() => editorTourSteps, []);
+
+  // 拉取可用音色列表
+  useEffect(() => {
+    listVoicesAPI().then(res => {
+      if (res.data?.voices?.length) setVoices(res.data.voices);
+    }).catch(() => {});
+  }, []);
 
   // 统一管理 object URL，文件列表变化时重新生成
   useEffect(() => {
@@ -142,7 +154,8 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
     if (!shared.scriptsData) { setError('请先在脚本工坊生成脚本'); return; }
     setError(''); setRendering(true); setVideoUrl('');
     try {
-      const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData));
+      const voice = ttsEnabled ? selectedVoice : '';
+      const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData), voice);
       setVideoUrl((process.env.REACT_APP_API_URL || '') + res.data.video_url);
     } catch (e: any) {
       setError('渲染失败：' + (e?.response?.data?.detail || e.message));
@@ -151,13 +164,13 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
 
   const handleDiscard = async () => {
     if (!videoUrl) return;
-    // 删除预览目录中的临时视频，再重新渲染
     const filename = videoUrl.split('/').pop() || '';
     try { await deletePreviewAPI(filename); } catch (_) {}
     setVideoUrl('');
     setError(''); setRendering(true);
     try {
-      const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData));
+      const voice = ttsEnabled ? selectedVoice : '';
+      const res = await renderVideoAPI(jobId || 'demo', selectedScript, shared.keyword || '', JSON.stringify(shared.scriptsData), voice);
       setVideoUrl((process.env.REACT_APP_API_URL || '') + res.data.video_url);
     } catch (e: any) {
       setError('渲染失败：' + (e?.response?.data?.detail || e.message));
@@ -293,6 +306,50 @@ export default function EditorPage({ shared, updateShared, onNext, onNavigateToT
                   </button>
                 ))}
               </div>
+            )}
+          </div>
+
+          {/* TTS 口播配置 */}
+          <div className="bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-2xl p-5" data-tour="editor-tts">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                <span className="w-6 h-6 bg-blue-500/15 rounded-lg flex items-center justify-center text-xs">🎙️</span>
+                AI 口播配音
+                <span className="text-[10px] font-normal text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-md">FREE</span>
+              </h3>
+              <button
+                onClick={() => setTtsEnabled(v => !v)}
+                className={`relative w-10 h-5 rounded-full transition-colors ${ttsEnabled ? 'bg-purple-600' : 'bg-white/15'}`}
+              >
+                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${ttsEnabled ? 'left-[22px]' : 'left-0.5'}`} />
+              </button>
+            </div>
+
+            {ttsEnabled ? (
+              <div className="space-y-3">
+                <p className="text-xs text-gray-500">AI 自动朗读脚本台词，生成口播音轨叠加到视频中</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(voices.length > 0 ? voices : ['温柔女声', '活力男声', '专业女声', '沉稳男声', '甜美女声']).map(v => {
+                    const icon = v.includes('女') ? '👩' : '👨';
+                    return (
+                      <button key={v} onClick={() => setSelectedVoice(v)}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all text-left ${
+                          selectedVoice === v
+                            ? 'bg-blue-700/40 border border-blue-500/50 text-white'
+                            : 'bg-white/[0.03] border border-white/8 text-gray-400 hover:text-white hover:bg-white/[0.06]'
+                        }`}>
+                        <span>{icon}</span>
+                        <div>
+                          <div className="font-semibold">{v}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-gray-600">BGM 背景音乐会自动跟随脚本风格匹配</p>
+              </div>
+            ) : (
+              <p className="text-xs text-gray-600">已关闭口播，视频将只包含 BGM 背景音乐</p>
             )}
           </div>
 

@@ -120,12 +120,20 @@ async def upload_materials(files: List[UploadFile] = File(...)):
     return {"success": True, "job_id": job_id, "files": [f.filename for f in files]}
 
 
+@app.get("/api/tts/voices")
+def list_voices():
+    """返回可用 TTS 音色列表"""
+    from utils.tts_helper import get_available_voices
+    return {"success": True, "voices": get_available_voices()}
+
+
 @app.post("/api/render-video")
 async def render_video(
     script_index: int = Form(0),
     job_id: str = Form(...),
     keyword: str = Form(""),
-    scripts_json: str = Form(...)
+    scripts_json: str = Form(...),
+    voice_name: str = Form("")
 ):
     import json
 
@@ -147,7 +155,7 @@ async def render_video(
         render_id = f"{job_id}_{script_index}"
         job_status[render_id] = "rendering"
 
-        output_path = render_video_from_materials(material_paths, script, render_id)
+        output_path = render_video_from_materials(material_paths, script, render_id, voice_name=voice_name)
 
         job_status[render_id] = "done"
 

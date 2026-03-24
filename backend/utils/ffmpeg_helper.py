@@ -412,7 +412,106 @@ def concat_with_xfade(clip_paths: list, output_path: str):
         pass
 
 
-def render_video_from_materials(material_paths: list, script: dict, job_id: str) -> str:
+def generate_bgm(style: str, duration: float, output_path: str):
+    """
+    用 FFmpeg lavfi 生成氛围背景音乐。
+    style 来自脚本的 bgm_style 字段，影响音色风格。
+    """
+    dur = int(duration) + 2
+
+    # 根据风格选择基础频率和效果
+    if any(k in style for k in ["活力", "欢快", "动感", "轻快", "节奏"]):
+        # 活力风：明亮和弦 + 轻微回声
+        freq1, freq2, freq3 = 330, 415, 495   # E4 / G#4 / B4（大三和弦）
+        vol = 0.06
+        echo = "aecho=0.8:0.7:120:0.3"
+    elif any(k in style for k in ["科技", "电子", "未来", "酷"]):
+        # 科技风：低沉 + 泛音
+        freq1, freq2, freq3 = 110, 220, 440
+        vol = 0.05
+        echo = "aecho=0.85:0.8:200:0.4"
+    elif any(k in style for k in ["高端", "奢华", "典雅", "大气"]):
+        # 高端风：低频 + 长混响
+        freq1, freq2, freq3 = 220, 277, 330   # A3 / C#4 / E4
+        vol = 0.04
+        echo = "aecho=0.95:0.9:350:0.5"
+    else:
+        # 默认：温柔氛围
+        freq1, freq2, freq3 = 261, 329, 392   # C4 / E4 / G4（C大和弦）
+        vol = 0.05
+        echo = "aecho=0.9:0.85:280:0.45"
+
+    expr = (
+        f"0.4*sin(2*PI*{freq1}*t)*exp(-0.3*t)"
+        f"+0.3*sin(2*PI*{freq2}*t)*exp(-0.25*t)"
+        f"+0.2*sin(2*PI*{freq3}*t)*exp(-0.2*t)"
+    )
+    # 每 4 秒重复一次和弦，用 mod 实现循环
+    expr_loop = (
+        f"0.4*sin(2*PI*{freq1}*(t-floor(t/4)*4))*exp(-0.3*(t-floor(t/4)*4))"
+        f"+0.3*sin(2*PI*{freq2}*(t-floor(t/4)*4))*exp(-0.25*(t-floor(t/4)*4))"
+        f"+0.2*sin(2*PI*{freq3}*(t-floor(t/4)*4))*exp(-0.2*(t-floor(t/4)*4))"
+    )
+
+    cmd = [
+        FFMPEG_PATH, "-y",
+        "-f", "lavfi",
+        "-i", f"aevalsrc='{expr_loop}':s=44100:d={dur}",
+        "-af", f"volume={vol},{echo},afade=t=in:d=1,afade=t=out:st={max(dur-2,0)}:d=2",
+        "-ar", "44100", "-ac", "2",
+        output_path
+    ]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def mix_bgm_into_video(video_path: str, bgm_path: str, output_path: str):
+    """
+    将 BGM 混入无声视频，生成带背景音的最终视频。
+    BGM 音量为 15%，自动循环/裁剪至视频时长。
+    """
+    cmd = [
+        FFMPEG_PATH, "-y",
+        "-i", video_path,
+        "-i", bgm_path,
+        "-filter_complex",
+        "[1:a]volume=0.15,aloop=loop=-1:size=44100*100[bgm];[bgm]atrim=0:9999[bgm_trimmed]",
+        "-map", "0:v",
+        "-map", "[bgm_trimmed]",
+        "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "128k",
+        "-shortest",
+        output_path
+    ]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def mix_tts_bgm_into_video(video_path: str, tts_path: str, bgm_path: str, output_path: str):
+    """
+    将 TTS 口播 + BGM 混入视频。
+    TTS 音量 100%，BGM 音量 12%（作为背景）。
+    """
+    cmd = [
+        FFMPEG_PATH, "-y",
+        "-i", video_path,
+        "-i", tts_path,
+        "-i", bgm_path,
+        "-filter_complex",
+        "[1:a]volume=1.0[voice];"
+        "[2:a]volume=0.12,aloop=loop=-1:size=44100*100[bgm_loop];"
+        "[bgm_loop]atrim=0:9999[bgm];"
+        "[voice][bgm]amix=inputs=2:duration=first:dropout_transition=2[audio]",
+        "-map", "0:v",
+        "-map", "[audio]",
+        "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "128k",
+        "-shortest",
+        output_path
+    ]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def render_video_from_materials(material_paths: list, script: dict, job_id: str,
+                                 voice_name: str = "") -> str:
     shot_list = script.get("shot_list", [])
     duration = script.get("duration", 30)
 
@@ -467,7 +566,7 @@ def render_video_from_materials(material_paths: list, script: dict, job_id: str)
         make_clip_with_caption(mat_path, caption, dur, clip_out, shot_index=i)
         clip_paths.append(clip_out)
 
-    # 先渲染合成（不含 BGM）到临时文件
+    # 先渲染合成（无声视频）到临时文件
     raw_output = str(TEMP_DIR / f"ad_{job_id}_raw.mp4")
     concat_with_xfade(clip_paths, raw_output)
 
@@ -478,18 +577,44 @@ def render_video_from_materials(material_paths: list, script: dict, job_id: str)
         except Exception:
             pass
 
-    # 混入 BGM，输出到预览目录（未保存到成片库）
     bgm_style = script.get("bgm_style", "")
+    subtitle_text = script.get("subtitle_text", "")
     preview_path = str(PREVIEW_DIR / f"ad_{job_id}.mp4")
     bgm_path = str(TEMP_DIR / f"bgm_{job_id}.aac")
+    tts_path = str(TEMP_DIR / f"tts_{job_id}.mp3")
+
+    # 生成 BGM
+    bgm_ok = False
     try:
         generate_bgm(bgm_style, float(duration) + 2, bgm_path)
-        mix_bgm_into_video(raw_output, bgm_path, preview_path)
-    except Exception:
+        bgm_ok = os.path.exists(bgm_path) and os.path.getsize(bgm_path) > 0
+    except Exception as e:
+        print(f"[BGM] 生成失败: {e}")
+
+    # 生成 TTS 口播（需要 edge-tts 且 voice_name 非空）
+    tts_ok = False
+    if voice_name and subtitle_text:
+        try:
+            from utils.tts_helper import generate_tts
+            tts_ok = generate_tts(subtitle_text, voice_name, tts_path)
+        except Exception as e:
+            print(f"[TTS] 生成失败: {e}")
+
+    # 根据可用音轨选择合成策略
+    try:
+        if tts_ok and bgm_ok:
+            mix_tts_bgm_into_video(raw_output, tts_path, bgm_path, preview_path)
+        elif bgm_ok:
+            mix_bgm_into_video(raw_output, bgm_path, preview_path)
+        else:
+            import shutil as _shutil
+            _shutil.copy2(raw_output, preview_path)
+    except Exception as e:
+        print(f"[Mix] 音频合成失败，使用无声视频: {e}")
         import shutil as _shutil
         _shutil.copy2(raw_output, preview_path)
     finally:
-        for f in [raw_output, bgm_path]:
+        for f in [raw_output, bgm_path, tts_path]:
             try:
                 if os.path.exists(f):
                     os.remove(f)
