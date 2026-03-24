@@ -23,7 +23,9 @@ async def _tts_async(text: str, voice: str, output_path: str):
     try:
         import edge_tts
         communicate = edge_tts.Communicate(text, voice)
-        await communicate.save(output_path)
+        await asyncio.wait_for(communicate.save(output_path), timeout=30)
+    except asyncio.TimeoutError:
+        raise RuntimeError("TTS 超时（>30s），跳过口播")
     except Exception as e:
         raise RuntimeError(f"TTS 生成失败：{e}")
 
