@@ -455,8 +455,26 @@ def mix_bgm_into_video(video_path: str, bgm_path: str, output_path: str):
 def mix_tts_bgm_into_video(video_path: str, tts_path: str, bgm_path: str, output_path: str):
     """
     将 TTS 口播 + BGM 混入视频。
-    TTS 音量 100%，BGM 音量 12%（作为背景）。
+    若 TTS 比视频长，自动冻结最后一帧延伸视频，确保口播念完再结束。
     """
+    video_dur = get_video_duration(video_path)
+    tts_dur = get_video_duration(tts_path)
+
+    # TTS 比视频长时，先冻结最后一帧把视频拉长
+    if tts_dur > video_dur + 0.3:
+        extend_s = tts_dur - video_dur + 0.5  # 多留 0.5s 尾部
+        extended = str(TEMP_DIR / f"ext_{os.urandom(4).hex()}.mp4")
+        cmd_ext = [
+            FFMPEG_PATH, "-y", "-i", video_path,
+            "-vf", f"tpad=stop_mode=clone:stop_duration={extend_s:.2f}",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+            extended
+        ]
+        subprocess.run(cmd_ext, check=True, capture_output=True)
+        video_path = extended
+    else:
+        extended = None
+
     cmd = [
         FFMPEG_PATH, "-y",
         "-i", video_path,
@@ -475,6 +493,12 @@ def mix_tts_bgm_into_video(video_path: str, tts_path: str, bgm_path: str, output
         output_path
     ]
     subprocess.run(cmd, check=True, capture_output=True)
+
+    if extended and os.path.exists(extended):
+        try:
+            os.remove(extended)
+        except Exception:
+            pass
 
 
 def render_video_from_materials(material_paths: list, script: dict, job_id: str,
