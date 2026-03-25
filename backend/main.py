@@ -20,6 +20,18 @@ load_dotenv()
 
 app = FastAPI(title="广告自动生成系统 API", version="1.0.0")
 
+
+@app.on_event("startup")
+async def startup_event():
+    """服务启动时后台预生成 BGM，首次使用不卡顿"""
+    def _prebuild():
+        try:
+            from utils.bgm_generator import ensure_all_bgm
+            ensure_all_bgm()
+        except Exception as e:
+            print(f"[BGM] 预生成失败: {e}")
+    threading.Thread(target=_prebuild, daemon=True).start()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

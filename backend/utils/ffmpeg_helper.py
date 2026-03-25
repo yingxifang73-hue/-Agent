@@ -414,50 +414,17 @@ def concat_with_xfade(clip_paths: list, output_path: str):
 
 def generate_bgm(style: str, duration: float, output_path: str):
     """
-    用 FFmpeg lavfi 生成氛围背景音乐。
-    style 来自脚本的 bgm_style 字段，影响音色风格。
+    根据 bgm_style 获取对应风格的 MP3，用 FFmpeg 裁剪/循环至目标时长。
     """
-    dur = int(duration) + 2
+    from utils.bgm_generator import get_bgm_path
+    src_mp3 = get_bgm_path(style)
 
-    # 根据风格选择基础频率和效果
-    if any(k in style for k in ["活力", "欢快", "动感", "轻快", "节奏"]):
-        # 活力风：明亮和弦 + 轻微回声
-        freq1, freq2, freq3 = 330, 415, 495   # E4 / G#4 / B4（大三和弦）
-        vol = 0.06
-        echo = "aecho=0.8:0.7:120:0.3"
-    elif any(k in style for k in ["科技", "电子", "未来", "酷"]):
-        # 科技风：低沉 + 泛音
-        freq1, freq2, freq3 = 110, 220, 440
-        vol = 0.05
-        echo = "aecho=0.85:0.8:200:0.4"
-    elif any(k in style for k in ["高端", "奢华", "典雅", "大气"]):
-        # 高端风：低频 + 长混响
-        freq1, freq2, freq3 = 220, 277, 330   # A3 / C#4 / E4
-        vol = 0.04
-        echo = "aecho=0.95:0.9:350:0.5"
-    else:
-        # 默认：温柔氛围
-        freq1, freq2, freq3 = 261, 329, 392   # C4 / E4 / G4（C大和弦）
-        vol = 0.05
-        echo = "aecho=0.9:0.85:280:0.45"
-
-    expr = (
-        f"0.4*sin(2*PI*{freq1}*t)*exp(-0.3*t)"
-        f"+0.3*sin(2*PI*{freq2}*t)*exp(-0.25*t)"
-        f"+0.2*sin(2*PI*{freq3}*t)*exp(-0.2*t)"
-    )
-    # 每 4 秒重复一次和弦，用 mod 实现循环
-    expr_loop = (
-        f"0.4*sin(2*PI*{freq1}*(t-floor(t/4)*4))*exp(-0.3*(t-floor(t/4)*4))"
-        f"+0.3*sin(2*PI*{freq2}*(t-floor(t/4)*4))*exp(-0.25*(t-floor(t/4)*4))"
-        f"+0.2*sin(2*PI*{freq3}*(t-floor(t/4)*4))*exp(-0.2*(t-floor(t/4)*4))"
-    )
-
+    dur = duration + 1
     cmd = [
         FFMPEG_PATH, "-y",
-        "-f", "lavfi",
-        "-i", f"aevalsrc='{expr_loop}':s=44100:d={dur}",
-        "-af", f"volume={vol},{echo},afade=t=in:d=1,afade=t=out:st={max(dur-2,0)}:d=2",
+        "-stream_loop", "-1", "-i", src_mp3,
+        "-t", str(dur),
+        "-af", f"afade=t=in:d=1,afade=t=out:st={max(dur-2, 0)}:d=2",
         "-ar", "44100", "-ac", "2",
         output_path
     ]
